@@ -23,3 +23,24 @@ jobs:
         run: |
           cp project/app/build/outputs/apk/debug/app-debug.apk Gallery.apk
           gh release create "build-${{ github.run_number }}-${{ github.run_attempt }}" Gallery.apk --title "Gallery ${{ github.run_number }}" --notes "APK"
+
+  settings-apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: unzip -o settings.zip -d project-settings
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - run: gradle assembleDebug --no-daemon
+        working-directory: project-settings
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp project-settings/app/build/outputs/apk/debug/app-debug.apk Settings.apk
+          gh release create "settings-build-${{ github.run_number }}-${{ github.run_attempt }}" Settings.apk --title "Settings ${{ github.run_number }}" --notes "APK"
