@@ -1,46 +1,34 @@
 name: Build APK
-on: [push, workflow_dispatch]
+
+on:
+  push:
+  workflow_dispatch:
+
 permissions:
   contents: write
-jobs:
-  apk:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-      - run: unzip -o settings.zip -d project
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.10.2'
-      - run: gradle assembleDebug --no-daemon
-        working-directory: project
-      - name: Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp project/app/build/outputs/apk/debug/app-debug.apk Gallery.apk
-          gh release create "build-${{ github.run_number }}-${{ github.run_attempt }}" Gallery.apk --title "Gallery ${{ github.run_number }}" --notes "APK"
 
-  settings-apk:
+jobs:
+  build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
-      - run: unzip -o settings.zip -d project-settings
+      - uses: actions/checkout@v6
+
+      # Если проект загружен в репозиторий одним архивом, распаковываем его
+      - name: Unpack project archive
+        run: for z in *.zip; do if [ -f "$z" ]; then unzip -oq "$z"; fi; done
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.10.2'
-      - run: gradle assembleDebug --no-daemon
-        working-directory: project-settings
-      - name: Release
+          java-version: "17"
+
+      - name: Build
+        run: bash gradlew assembleDebug --no-daemon
+
+      - name: Publish APK to Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp project-settings/app/build/outputs/apk/debug/app-debug.apk Settings.apk
-          gh release create "settings-build-${{ github.run_number }}-${{ github.run_attempt }}" Settings.apk --title "Settings ${{ github.run_number }}" --notes "APK"
+          cp app/build/outputs/apk/debug/app-debug.apk TrollStore.apk
+          gh release create "build-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" TrollStore.apk \
+            --title "Build $GITHUB_RUN_NUMBER" --notes "Debug APK"
